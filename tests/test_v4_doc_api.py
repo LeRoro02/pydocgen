@@ -39,7 +39,7 @@ class TestDocSvc(unittest.TestCase):
         infra._FILES_LOCAUX.clear()          # piège connu : file propre/test
         self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.base = Path(self._tmp.name)
-        self.app = creer_app(self.base / "donnees")
+        self.app = creer_app(self.base / "donnees", mode="local")
         self.client = TestClient(self.app)
         self.addCleanup(self._tmp.cleanup)
         z = zip_en_memoire({"app.py": SOURCE})

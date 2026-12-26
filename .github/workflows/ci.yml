@@ -122,6 +122,7 @@ jobs:
           # la prod n'embarque pas la boite a outils de test). On injecte
           # les tests dans le conteneur lance par le runner, puis on les
           # lance depuis /app pour que 'import pydocgen' trouve le paquet.
+          docker compose exec -T gateway rm -rf /app/tests || true
           docker compose cp tests gateway:/app/tests
           docker compose exec -T gateway sh -c '
             pip install -q pytest httpx &&

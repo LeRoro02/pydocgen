@@ -15,7 +15,12 @@ class BaseAPI(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.base = Path(self._tmp.name)
-        self.app = creer_app(self.base / "donnees")
+        # mode="local" : les tests API délibérément une instance locale
+        # isolée (tmp dir + workers embarqués synchrones), même quand ils
+        # tournent dans un conteneur dont l'environnement pointe vers la
+        # pile dist (Redis/Postgres) : sinon ils partageraient l'état
+        # réel et la validation dépendrait du moment du worker.
+        self.app = creer_app(self.base / "donnees", mode="local")
         self.client = TestClient(self.app)
         self.stockage = self.app.state.stockage
         self.addCleanup(self._tmp.cleanup)
