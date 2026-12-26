@@ -7,6 +7,13 @@ on:
   pull_request:
     branches: [dev, main]
 
+# Token minimal mais suffisant : actions: write est requis pour le cache
+# buildx type=gha (sinon les jobs images meurent a l'init sur les PR).
+permissions:
+  contents: read
+  actions: write
+  packages: write
+
 env:
   DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}   # vide en PR depuis un fork : pas de push
 
@@ -83,6 +90,7 @@ jobs:
   integration:
     name: Tests d'intégration (153 tests contre la pile complète)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: lint
     steps:
       - uses: actions/checkout@v4
