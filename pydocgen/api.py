@@ -16,7 +16,6 @@ Démarrage : ``pydocgen serve --port 8000``  (documentSwagger : ``/docs``).
 
 from __future__ import annotations
 
-import os
 import tempfile
 import re
 import traceback
@@ -30,7 +29,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .analyzer import AnalyseurStatique
-from .importer import ErreurImport, GestionnaireImport, _sans_secrets
+from .importer import ErreurImport, GestionnaireImport
 from .infra import Configuration, boucle_worker_uml
 from .stockage import StockageProjets
 
@@ -189,7 +188,8 @@ def creer_app(dossier_donnees=None, mode=None) -> FastAPI:
                 stockage.finaliser_import(fiche.id)
         except ErreurImport as exc:
             raise HTTPException(status_code=_MAP_HTTP.get(exc.code, 400),
-                                detail={"code": exc.code, "message": str(exc)})
+                                detail={"code": exc.code,
+                                        "message": str(exc)}) from exc
         analyse = stockage.creer_analyse(fiche.id)
         _planifier(analyse, taches)
         return {"projet_id": fiche.id, "analyse_id": analyse["id"],
@@ -294,7 +294,7 @@ def creer_app(dossier_donnees=None, mode=None) -> FastAPI:
                 detail=detail)
         except KeyError as exc:
             raise HTTPException(404, detail={"code": "inconnu",
-                                             "message": str(exc)})
+                                             "message": str(exc)}) from exc
         file_uml.envoyer({"type": "rendre_uml", "rendu_id": rendu["id"]})
         return {"projet_id": projet_id, "rendu_id": rendu["id"],
                 "analyse_id": rendu["analyse_id"], "statut": "EN_ATTENTE",
@@ -374,7 +374,7 @@ def creer_app(dossier_donnees=None, mode=None) -> FastAPI:
                 type_rendu="cas_utilisation")
         except KeyError as exc:
             raise HTTPException(404, detail={"code": "inconnu",
-                                             "message": str(exc)})
+                                             "message": str(exc)}) from exc
         file_cas.envoyer({"type": "rendre_cas", "rendu_id": rendu["id"]})
         return {"projet_id": projet_id, "rendu_id": rendu["id"],
                 "analyse_id": rendu["analyse_id"], "statut": "EN_ATTENTE",
@@ -446,7 +446,7 @@ def creer_app(dossier_donnees=None, mode=None) -> FastAPI:
                                          type_rendu="documentation")
         except KeyError as exc:
             raise HTTPException(404, detail={"code": "inconnu",
-                                             "message": str(exc)})
+                                             "message": str(exc)}) from exc
         file_doc.envoyer({"type": "rendre_doc", "rendu_id": rendu["id"]})
         return {"projet_id": projet_id, "rendu_id": rendu["id"],
                 "analyse_id": rendu["analyse_id"], "statut": "EN_ATTENTE",

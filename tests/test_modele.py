@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from pydocgen.analyzer import AnalyseurStatique
-from pydocgen.models import ModeleCode, Classe, Module
+from pydocgen.models import ModeleCode, Classe
 
 RACINE = Path(__file__).parent / "samples" / "projet_exemple"
 

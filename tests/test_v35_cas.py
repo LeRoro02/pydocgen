@@ -159,7 +159,7 @@ class TestApiCas(unittest.TestCase):
         # app et SES seuls workers embarqués consomment ses jobs
         infra._FILES_LOCAUX.clear()
         self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
-        self.app = creer_app(Path(self._tmp.name) / "donnees")
+        self.app = creer_app(Path(self._tmp.name) / "donnees", mode="local")
         self.client = TestClient(self.app)
         zip_bytes = zip_en_memoire({
             "webdemo/__init__.py": "",

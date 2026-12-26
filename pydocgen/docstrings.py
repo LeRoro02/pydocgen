@@ -6,7 +6,7 @@ L'objectif est d'enrichir chaque fonction/classe/méthode avec :
     - une table des paramètres (nom, type déclaré, description),
     - le retour, les exceptions levées, les attributs et les exemples.
 
-Le parseur est purement textuel (aucune dépendance) et tolérant : il ne lève
+Le parseur est purement textuel (aucune dépendance) et tolérant : il ne lgève
 jamais d'exception — au pire il retombe sur ``style="texte_brut"``.
 """
 
@@ -78,11 +78,11 @@ def _is_sphinx_field(line: str) -> bool:
 def _style(text: str) -> str:
     """Déduit le style de docstring dominant."""
     lignes = text.splitlines()
-    if any(_is_sphinx_field(l) for l in lignes):
+    if any(_is_sphinx_field(lg) for lg in lignes):
         return "sphinx"
     if any(_is_numpy_header(lignes, i) for i in range(len(lignes))):
         return "numpy"
-    if any(_is_google_header(l) for l in lignes):
+    if any(_is_google_header(lg) for lg in lignes):
         return "google"
     return "texte_brut"
 
@@ -202,14 +202,14 @@ def _parse_sections(text: str, r: DocstringResume, detect, style: str) -> Docstr
     lignes = text.splitlines()
     preamble, sections = _collecte_sections(lignes, detect)
     # Préambule : résumé + description libre
-    pre_texte = [l.strip() for l in preamble if l.strip()]
+    pre_texte = [lg.strip() for lg in preamble if lg.strip()]
     if pre_texte:
         r.resume = pre_texte[0]
         r.description = _clean(" ".join(pre_texte[1:]))
     if "params" in sections:
         r.params.update(_parse_bloc_params(sections["params"], style))
     if "returns" in sections:
-        bloc = [l for l in sections["returns"] if l.strip()]
+        bloc = [lg for lg in sections["returns"] if lg.strip()]
         if bloc:
             first = _clean(bloc[0])
             gm = re.match(r"^(?P<type>[A-Za-z_][\w.\[\],]*)\s*:\s+(?P<texte>\S.*)$", first)
@@ -217,14 +217,14 @@ def _parse_sections(text: str, r: DocstringResume, detect, style: str) -> Docstr
                 r.returns = ParamDoc(nom="retour", type=gm.group("type"), texte=_clean(gm.group("texte")))
             elif style == "numpy":
                 nm = _NUMPY_ENTRY.match(first)
-                reste = _clean(" ".join(l.strip() for l in bloc[1:]))
+                reste = _clean(" ".join(lg.strip() for lg in bloc[1:]))
                 if nm:
                     r.returns = ParamDoc(nom="retour", type=_clean(nm.group("type")),
                                          texte=reste)
                 else:
                     r.returns = ParamDoc(nom="retour", type=first, texte=reste)
             else:
-                r.returns = ParamDoc(nom="retour", texte=_clean(" ".join(l.strip() for l in bloc)))
+                r.returns = ParamDoc(nom="retour", texte=_clean(" ".join(lg.strip() for lg in bloc)))
     if "raises" in sections:
         for nom, p in _parse_bloc_params(sections["raises"], style).items():
             p.type = p.type or nom
@@ -239,7 +239,7 @@ def _parse_sections(text: str, r: DocstringResume, detect, style: str) -> Docstr
 
 
 def parse(doc: Optional[str]) -> DocstringResume:
-    """Analyse une docstring brute. Ne lève jamais d'exception."""
+    """Analyse une docstring brute. Ne lgève jamais d'exception."""
     if doc is None or not doc.strip():
         return DocstringResume.vide()
     texte = doc.expandtabs().strip("\n")
@@ -258,7 +258,7 @@ def parse(doc: Optional[str]) -> DocstringResume:
         elif style == "google":
             _parse_sections(texte, r, lambda ls, i: _is_google_header(ls[i]), "google")
         else:  # texte_brut
-            lignes = [l.strip() for l in texte.splitlines() if l.strip()]
+            lignes = [lg.strip() for lg in texte.splitlines() if lg.strip()]
             if lignes:
                 r.resume = lignes[0]
                 r.description = _clean(" ".join(lignes[1:]))

@@ -39,7 +39,7 @@ class TestDocSvc(unittest.TestCase):
         infra._FILES_LOCAUX.clear()          # piège connu : file propre/test
         self._tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.base = Path(self._tmp.name)
-        self.app = creer_app(self.base / "donnees")
+        self.app = creer_app(self.base / "donnees", mode="local")
         self.client = TestClient(self.app)
         self.addCleanup(self._tmp.cleanup)
         z = zip_en_memoire({"app.py": SOURCE})
@@ -107,7 +107,7 @@ class TestDocSvc(unittest.TestCase):
         self._attendre(f"/analyses/{self.corps['analyse_id']}")
         ru = self.client.post(f"/projets/{pid}/uml")
         self._attendre(f"/rendus/{ru.json()['rendu_id']}")
-        rendu = self._attendre(
+        self._attendre(
             f"/rendus/{self.client.post(f'/projets/{pid}/doc').json()['rendu_id']}")
         rep = self.client.get(f"/projets/{pid}/export")
         self.assertEqual(rep.status_code, 200)

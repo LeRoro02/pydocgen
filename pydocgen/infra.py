@@ -87,7 +87,7 @@ def archiver_repertoire(dossier, fichier_sortie,
 def extraire_archive_protegee(archive, destination) -> None:
     """Extraction .zip avec protection zip-slip (défense en profondeur).
 
-    L'archive est déjà légitime (emballée par nous) mais on rejoue la
+    L'archive est déjà lgégitime (emballée par nous) mais on rejoue la
     vérification de chemin : une artéfact corrompu ou remplacé sur le dépôt
     ne doit jamais pouvoir écrire hors de la zone temporaire.
     """
@@ -345,18 +345,18 @@ class IndexDist:
         from .stockage import FicheProjet
         with self._cur() as c:
             c.execute("SELECT * FROM projets WHERE id = %s", (projet_id,))
-            l = c.fetchone()
-        if not l:
+            lg = c.fetchone()
+        if not lg:
             return None
-        return FicheProjet(**{**dict(l), "analyses": json.loads(l["analyses"])})
+        return FicheProjet(**{**dict(lg), "analyses": json.loads(lg["analyses"])})
 
     def lister(self):
         from .stockage import FicheProjet
         with self._cur() as c:
             c.execute("SELECT * FROM projets ORDER BY date_import DESC")
             lignes = c.fetchall()
-        return [FicheProjet(**{**dict(l), "analyses": json.loads(l["analyses"])})
-                for l in lignes]
+        return [FicheProjet(**{**dict(lg), "analyses": json.loads(lg["analyses"])})
+                for lg in lignes]
 
     def supprimer(self, projet_id: str) -> bool:
         from .stockage import retirer_arbre
@@ -391,10 +391,10 @@ class IndexDist:
     def obtenir_analyse(self, analyse_id: str) -> Optional[dict]:
         with self._cur() as c:
             c.execute("SELECT * FROM analyses WHERE id = %s", (analyse_id,))
-            l = c.fetchone()
-        if not l:
+            lg = c.fetchone()
+        if not lg:
             return None
-        return {k: dict(l)[k] for k in self.CHAMPS_ANALYSE}
+        return {k: dict(lg)[k] for k in self.CHAMPS_ANALYSE}
 
     def mettre_a_jour_analyse(self, analyse: Dict[str, Any]) -> None:
         with self._cur() as c:
@@ -411,8 +411,8 @@ class IndexDist:
         with self._cur() as c:
             c.execute("SELECT * FROM analyses WHERE projet_id = %s"
                       " ORDER BY seq DESC LIMIT 1", (projet_id,))
-            l = c.fetchone()
-        return {k: dict(l)[k] for k in self.CHAMPS_ANALYSE} if l else None
+            lg = c.fetchone()
+        return {k: dict(lg)[k] for k in self.CHAMPS_ANALYSE} if lg else None
 
     def orphelines(self, age_sec: int) -> List[dict]:
         """Analyses EN_COURS abandonnées par un worker mort (base du relevage)."""
@@ -421,8 +421,8 @@ class IndexDist:
         with self._cur() as c:
             c.execute("SELECT * FROM analyses WHERE statut='EN_COURS'"
                       " AND debut IS NOT NULL AND debut < %s", (limite,))
-            return [{k: dict(l)[k] for k in self.CHAMPS_ANALYSE}
-                    for l in c.fetchall()]
+            return [{k: dict(lg)[k] for k in self.CHAMPS_ANALYSE}
+                    for lg in c.fetchall()]
 
     # ----------------------------------------------------------- modèles
     # ------------------------------------------------------------- rendus
@@ -458,8 +458,8 @@ class IndexDist:
     def obtenir_rendu(self, rendu_id: str) -> Optional[dict]:
         with self._cur() as c:
             c.execute("SELECT * FROM rendus WHERE id = %s", (rendu_id,))
-            l = c.fetchone()
-        return {k: dict(l)[k] for k in self.CHAMPS_RENDU} if l else None
+            lg = c.fetchone()
+        return {k: dict(lg)[k] for k in self.CHAMPS_RENDU} if lg else None
 
     def mettre_a_jour_rendu(self, rendu: Dict[str, Any]) -> None:
         with self._cur() as c:
@@ -480,8 +480,8 @@ class IndexDist:
                 c.execute("SELECT * FROM rendus WHERE projet_id = %s"
                           " AND type = %s ORDER BY seq DESC LIMIT 1",
                           (projet_id, type_rendu))
-            l = c.fetchone()
-        return {k: dict(l)[k] for k in self.CHAMPS_RENDU} if l else None
+            lg = c.fetchone()
+        return {k: dict(lg)[k] for k in self.CHAMPS_RENDU} if lg else None
 
     def orphelines_rendus(self, age_sec: int,
                           type_rendu: str = "classes") -> List[dict]:
@@ -498,18 +498,18 @@ class IndexDist:
                 c.execute("SELECT * FROM rendus WHERE statut='EN_COURS'"
                           " AND debut IS NOT NULL AND debut < %s"
                           " AND type = %s", (limite, type_rendu))
-            return [{k: dict(l)[k] for k in self.CHAMPS_RENDU}
-                    for l in c.fetchall()]
+            return [{k: dict(lg)[k] for k in self.CHAMPS_RENDU}
+                    for lg in c.fetchall()]
 
     def sauvegarder_rendu(self, rendu_id: str, suffixe: str,
                           donnees: bytes) -> str:
         with self._cur() as c:
             c.execute("SELECT projet_id FROM rendus WHERE id = %s",
                       (rendu_id,))
-            l = c.fetchone()
-        if not l:
+            lg = c.fetchone()
+        if not lg:
             raise KeyError(rendu_id)
-        cle = f"projets/{l['projet_id']}/uml-{rendu_id}.{suffixe}"
+        cle = f"projets/{lg['projet_id']}/uml-{rendu_id}.{suffixe}"
         self.artefacts.mettre(cle, donnees)
         return cle
 
@@ -517,21 +517,21 @@ class IndexDist:
         with self._cur() as c:
             c.execute("SELECT projet_id FROM rendus WHERE id = %s",
                       (rendu_id,))
-            l = c.fetchone()
-        if not l:
+            lg = c.fetchone()
+        if not lg:
             return None
         return self.artefacts.prendre(
-            f"projets/{l['projet_id']}/uml-{rendu_id}.{suffixe}")
+            f"projets/{lg['projet_id']}/uml-{rendu_id}.{suffixe}")
 
     # ----------------------------------------------------------- modèles
     def sauvegarder_modele(self, analyse_id: str, modele_dict: dict) -> str:
         with self._cur() as c:
             c.execute("SELECT projet_id FROM analyses WHERE id = %s",
                       (analyse_id,))
-            l = c.fetchone()
-        if not l:
+            lg = c.fetchone()
+        if not lg:
             raise KeyError(analyse_id)
-        cle = CLE_MODELE.format(projet_id=l["projet_id"], analyse_id=analyse_id)
+        cle = CLE_MODELE.format(projet_id=lg["projet_id"], analyse_id=analyse_id)
         self.artefacts.mettre(cle,
                               json.dumps(modele_dict, ensure_ascii=False)
                               .encode("utf-8"))
@@ -541,18 +541,18 @@ class IndexDist:
         with self._cur() as c:
             c.execute("SELECT projet_id FROM analyses WHERE id = %s",
                       (analyse_id,))
-            l = c.fetchone()
-        if not l:
+            lg = c.fetchone()
+        if not lg:
             return None
         donnees = self.artefacts.prendre(
-            CLE_MODELE.format(projet_id=l["projet_id"], analyse_id=analyse_id))
+            CLE_MODELE.format(projet_id=lg["projet_id"], analyse_id=analyse_id))
         return json.loads(donnees) if donnees else None
 
 
 # ==================================================== rendu diagramme UML
 def _rendre_documentation(rendu: Dict[str, Any], modele: Dict[str, Any],
                           stockage) -> Dict[str, Any]:
-    """Fabrique le document HTML (+ PDF si l'engine est là) d'un rendu V4.
+    """Fabrique le document HTML (+ PDF si l'engine est lgà) d'un rendu V4.
 
     Les diagrammes déjà générés et encore TERMINÉE (classes, cas) sont
     intégrés en SVG inline ; les points d'entrée sont collectés à la volée

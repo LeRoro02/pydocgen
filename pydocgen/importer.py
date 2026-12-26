@@ -18,7 +18,6 @@ from __future__ import annotations
 import os
 import re
 import shutil
-import stat
 import zipfile
 from pathlib import Path
 from typing import Optional
@@ -116,9 +115,10 @@ class GestionnaireImport:
             raise ErreurImport("zip_invalide", f"Fichier introuvable : {fichier_zip}")
         try:
             archive = zipfile.ZipFile(fichier_zip)
-        except zipfile.BadZipFile:
-            raise ErreurImport("zip_invalide",
-                               "Le fichier n'est pas une archive .zip valide.")
+        except zipfile.BadZipFile as exc:
+            raise ErreurImport(
+                "zip_invalide",
+                "Le fichier n'est pas une archive .zip valide.") from exc
 
         with archive:
             infos = archive.infolist()
@@ -191,7 +191,7 @@ class GestionnaireImport:
             from git.exc import GitCommandError
         except ImportError as exc:                      # pragma: no cover
             raise ErreurImport("git_reseau",
-                               f"GitPython indisponible : {exc}")
+                               f"GitPython indisponible : {exc}") from exc
 
         url_propre = str(url).strip()
         if not url_propre:
@@ -241,7 +241,7 @@ class GestionnaireImport:
                     "GIT_CONFIG_KEY_3": "http.extraHeader",
                     "GIT_CONFIG_VALUE_3": f"Authorization: Basic {b64}",
                 })
-            Repo.clone_from(
+            repo = Repo.clone_from(
                 url_clone, destination, depth=1,
                 env=env,
                 **kwargs,
@@ -258,12 +258,12 @@ class GestionnaireImport:
             if branche and code is None:
                 code = "git_branche"
             raise ErreurImport(code or "git_reseau",
-                               message.strip()[:400])
+                               message.strip()[:400]) from exc
         except Exception as exc:                        # pragma: no cover
             retirer_arbre(destination)
             self.stockage.supprimer(fiche.id)
             raise ErreurImport("git_reseau",
-                               _sans_secrets(exc, jeton)[:400])
+                               _sans_secrets(exc, jeton)[:400]) from exc
 
         # Le sous-dossier .git est inutile pour l'analyse : on l'allège.
         dotgit = destination / ".git"
