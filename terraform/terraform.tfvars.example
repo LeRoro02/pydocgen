@@ -1,0 +1,17 @@
+# Copier en `terraform.tfvars` puis renseigner. NE JAMAIS versionner terraform.tfvars
+# (le mettre dans .gitignore) : il contient des tokens.
+
+github_owner     = "votre-compte-github"
+github_repo      = "pydocgen"
+app_dir          = "C:/Users/SURFACE/Desktop/ProjetPFA2027/V4/PyDocGen"
+
+# Les valeurs par defaut ci-dessous sont CELLES du docker-compose local (dev).
+pg_password      = "pydocgen-local"
+minio_access     = "pydocgen"
+minio_secret     = "pydocgen1234"
+
+# Trello : cle API = page "API" du power-up (https://trello.com/b/IN/votre-app-key)
+# puis generate un token lie a cette cle.
+trello_key       = "REMPLACER"
+trello_token     = "REMPLACER"
+trello_workspace = "PyDocGen DevOps"

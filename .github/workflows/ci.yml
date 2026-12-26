@@ -1,0 +1,152 @@
+name: CI
+
+# Déclencheurs : toute PR et tout push sur dev/main.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+
+env:
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}   # vide en PR depuis un fork : pas de push
+
+jobs:
+  # ─────────────────────────────── 1. QUALITÉ STATIQUE ───────────────────────────────
+  lint:
+    name: Lint & style
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Installer ruff
+        run: pip install ruff
+      - name: Ruff (paquet + tests)
+        run: ruff check pydocgen tests --select E,F,W,B --ignore E501
+      - name: Compilation seule (les sources ne sont JAMAIS exécutées, mais elles doivent se parser)
+        run: python -m compileall -q pydocgen tests
+
+  # ─────────────────────────── 2. IMAGES DOCKER (matrice) ───────────────────────────
+  # 3 images seulement : core est PARTAGÉE par gateway/worker/uml-svc/cas-svc
+  # (même code, commandes différentes) ; doc-svc a sa variante AVEC_PDF ; ui est le front.
+  images:
+    name: Image ${{ matrix.image.nom }}
+    runs-on: ubuntu-latest
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - nom: pydocgen-core
+            contexte: .
+            dockerfile: Dockerfile
+            args: "AVEC_JAVA=true,AVEC_PDF=false"
+          - nom: pydocgen-doc
+            contexte: .
+            dockerfile: Dockerfile
+            args: "AVEC_JAVA=false,AVEC_PDF=true"
+          - nom: pydocgen-ui
+            contexte: ./ui
+            dockerfile: ./ui/Dockerfile
+            args: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Login Docker Hub
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Métadonnées de tags (SHA + latest sur main)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.DOCKERHUB_USER }}/${{ matrix.image.nom }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+      - name: Build (${{ github.ref == 'refs/heads/main' && 'push' || 'validation seule' }})
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.image.contexte }}
+          file: ${{ matrix.image.dockerfile }}
+          build-args: ${{ matrix.image.args }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ───────────────────── 3. INTÉGRATION : la stack RÉELLE sous Docker ─────────────────────
+  integration:
+    name: Tests d'intégration (153 tests contre la pile complète)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - name: Démarrer la pile (9 conteneurs)
+        run: |
+          docker compose up -d --build
+      - name: Attendre le point d'étendant /sante (max 3 min)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs http://127.0.0.1:8000/sante > /dev/null; then
+              echo "STACK PRETE apres $i tentatives"; curl -s http://127.0.0.1:8000/sante; exit 0
+            fi
+            sleep 3
+          done
+          echo "--- docker compose ps ---"; docker compose ps
+          docker compose logs --tail=50 gateway
+          exit 1
+      - name: Suite de tests complète DANS le conteneur gateway
+        run: |
+          docker compose exec -T gateway python -m pytest tests -q \
+            --junitxml=/tmp/rapport-tests.xml
+          docker compose cp gateway:/tmp/rapport-tests.xml rapport-tests.xml
+      - name: Publier le rapport de tests (artefact → page 08 Confluence)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests
+          path: rapport-tests.xml
+      - name: "Preuve de securite : archive zip-piegee (zip-slip) refusee 400"
+        run: |
+          python - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("evil.zip", "w") as z:
+              z.writestr("../malicieux.txt", "contenu hostile")
+          PY
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' -F "dossier=@evil.zip" http://127.0.0.1:8000/projets/zip)
+          echo "HTTP $CODE"
+          test "$CODE" = "400" || { echo "Attendu 400 zip_dangereux, recu $CODE"; exit 1; }
+          echo "ZIP-SLIP BLOQUE : reponse 400, aucune ecriture disque"
+      - name: Démontrer les 4 files Redis
+        run: |
+          docker compose exec -T redis redis-cli keys 'pydocgen:jobs:*' || true
+          docker compose exec -T redis redis-cli llen pydocgen:jobs:analyse
+      - name: Journaux + arrêt propre (toujours)
+        if: always()
+        run: |
+          docker compose ps -a
+          docker compose down -v
+
+  # ───────────────────────────── 4. SÉCURITÉ FOURNISSEURS ─────────────────────────────
+  security:
+    name: Audit dépendances & Dockerfiles
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: pip-audit (dépendances Python connues vulnérables)
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt
+      - name: Hadolint (bonne pratique Dockerfile)
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: Dockerfile
+          failure-threshold: error

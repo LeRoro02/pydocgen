@@ -1,0 +1,14 @@
+# PyDocGen V2.5 — le CŒUR d'analyse (moteur AST) reste 100 % bibliothèque standard.
+# Les paquets ci-dessous ne servent qu'au mode serveur (Module 1 + API HTTP) :
+fastapi>=0.110
+uvicorn[standard]>=0.29
+GitPython>=3.1
+python-multipart>=0.0.9
+# Pour les tests d'API uniquement :
+#   pip install httpx
+
+# Mode micro-services (dist) — uniquement dans les conteneurs Docker
+# (pip install ".[microservices]" ; déjà déclaré dans pyproject.toml) :
+#   redis>=5            file d'analyses (LIST BRPOP)
+#   minio>=7.2          stockage objet S3 (passerelle MinIO)
+#   psycopg2-binary>=2.9 index projets/analyses (PostgreSQL)

@@ -1,0 +1,117 @@
+name: Release & Déploiement
+
+# Un tag de version = une livraison. C'est SEULEMENT ici que « prod » existe.
+on:
+  push:
+    tags:
+      - "v*.*.*"    # v5.0.0, v5.1.2 …
+
+env:
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+
+jobs:
+  # 1. Les trois images re-taggées AVEC la version (reproduibilité : le tag vX.Y.Z
+  #    ne bougera jamais, contrairement à latest).
+  images-versionnees:
+    name: Publier ${{ matrix.image.nom }}:${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image:
+          - nom: pydocgen-core
+            contexte: .
+            dockerfile: Dockerfile
+            args: "AVEC_JAVA=true,AVEC_PDF=false"
+          - nom: pydocgen-doc
+            contexte: .
+            dockerfile: Dockerfile
+            args: "AVEC_JAVA=false,AVEC_PDF=true"
+          - nom: pydocgen-ui
+            contexte: ./ui
+            dockerfile: ./ui/Dockerfile
+            args: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/metadata-action@v5
+        id: meta
+        with:
+          images: ${{ env.DOCKERHUB_USER }}/${{ matrix.image.nom }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=stable
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.image.contexte }}
+          file: ${{ matrix.image.dockerfile }}
+          build-args: ${{ matrix.image.args }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          push: true
+          cache-from: type=gha
+
+  # 2. Release GitHub : changelog auto entre le tag précédent et celui-ci.
+  release-github:
+    name: Créer la Release GitHub
+    runs-on: ubuntu-latest
+    needs: images-versionnees
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body: |
+            Images publiées :
+            - `${{ env.DOCKERHUB_USER }}/pydocgen-core:${{ github.ref_name }}`
+            - `${{ env.DOCKERHUB_USER }}/pydocgen-doc:${{ github.ref_name }}`
+            - `${{ env.DOCKERHUB_USER }}/pydocgen-ui:${{ github.ref_name }}`
+
+            Démarrage : `docker compose pull && docker compose up -d`
+
+  # 3. Déploiement par ENVIRONNEMENT GitHub « production » :
+  #    une approbation manuelle est exigée (règle d'environnement à activer
+  #    dans Settings → Environments → production → Protection rules).
+  #    La cible ici est la machine de démo : pull des images taggées + compose up.
+  deploy:
+    name: Déployer ${{ github.ref_name }} (production)
+    runs-on: ubuntu-latest
+    needs: release-github
+    environment:
+      name: production
+      url: http://127.0.0.1:8081
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Déployer la version sur l'hôte de démo (SSH)
+        # Renseigne les secrets DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_KEY
+        # (clé privée d'un accès SSH vers la machine de démo), puis décommente :
+        run: |
+          echo "DEPLOY_HOST=${{ secrets.DEPLOY_HOST }}" > /tmp/deploy.env.test || true
+          if [ -z "${{ secrets.DEPLOY_HOST }}" ]; then
+            echo "::notice::Déploiement distant non configuré — voir README section Déploiement."
+            exit 0
+          fi
+      # - name: SSH deploy
+      #   env:
+      #     SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      #   run: |
+      #     mkdir -p ~/.ssh && echo "$SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+      #     ssh -o StrictHostKeyChecking=accept-new ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }} \
+      #       "cd pydocgen && export TAG=${GITHUB_REF_NAME#v} && \
+      #        docker compose pull && docker compose up -d && docker compose ps"
+      - name: Rollback documenté (référence Runbook 07 Confluence)
+        run: |
+          echo "En cas d'échec : redéployer le tag précédent :"
+          echo "  ssh demo 'cd pydocgen && TAG=<version-precedente> docker compose pull && docker compose up -d'"

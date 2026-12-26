@@ -1,0 +1,150 @@
+# PyDocGen V3 — pile micro-services locale (6 services).
+# Démarre tout : docker compose up -d --build
+# Montée en charge :  docker compose up -d --scale worker=3 --scale uml-svc=2
+name: pydocgen
+
+# Configuration commune gateway/worker (le mode « dist » branche PostgreSQL,
+# MinIO et Redis au lieu du disque local).
+x-pydocgen-env: &pydocgen-env
+  PYDOCGEN_MODE: dist
+  PYDOCGEN_REDIS_URL: redis://redis:6379/0
+  PYDOCGEN_PG_HOST: postgres
+  PYDOCGEN_PG_PORT: "5432"
+  PYDOCGEN_PG_DB: pydocgen
+  PYDOCGEN_PG_USER: pydocgen
+  PYDOCGEN_PG_PASSWORD: ${PG_PASSWORD:-pydocgen-local}
+  PYDOCGEN_MINIO_ENDPOINT: minio:9000
+  PYDOCGEN_MINIO_ACCESS: ${MINIO_ACCESS:-pydocgen}
+  PYDOCGEN_MINIO_SECRET: ${MINIO_SECRET:-pydocgen1234}
+  PYDOCGEN_MINIO_BUCKET: pydocgen
+  PYDOCGEN_MINIO_SECURE: "false"
+  PYDOCGEN_RECLAIM_SEC: ${RECLAIM_SEC:-90}
+
+services:
+  gateway:
+    build: .
+    ports:
+      - "8000:8000"          # seule porte exposée de toute la pile
+    environment: *pydocgen-env
+    depends_on:
+      redis:    { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      minio:    { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8000/sante"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 10s
+
+  worker:
+    build: .
+    command: ["pydocgen", "worker"]
+    restart: unless-stopped
+    environment: *pydocgen-env
+    depends_on:
+      redis:    { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      minio:    { condition: service_healthy }
+    # aucun port publié : le worker ne se pilote que par la file Redis
+
+  # uml-svc — seul service à dépendre de Java/PlantUML : c'est pour cela
+  # qu'il est isolé (image identique, mais seul son processus charge la JVM).
+  uml-svc:
+    build: .
+    command: ["pydocgen", "worker", "--file", "uml"]
+    restart: unless-stopped
+    environment: *pydocgen-env
+    depends_on:
+      redis:    { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      minio:    { condition: service_healthy }
+    # aucun port publié : consommateur de la file « pydocgen:jobs:uml »
+
+  # cas-svc — V3.5 : les cas d'utilisation ont leur PROPRE file
+  # (« pydocgen:jobs:cas ») et leur PROPRE réplique de service. Même image
+  # (le rendu PlantUML est partagé), mais aucun rendu de classes ne peut
+  # passer par ici, et inversement : scalable indépendamment
+  # (docker compose up -d --scale cas-svc=N).
+  cas-svc:
+    build: .
+    command: ["pydocgen", "worker", "--file", "cas"]
+    restart: unless-stopped
+    environment: *pydocgen-env
+    depends_on:
+      redis:    { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      minio:    { condition: service_healthy }
+    # aucun port publié : consommateur de la file « pydocgen:jobs:cas »
+
+  # doc-svc — V4 : la documentation a sa PROPRE file (« pydocgen:jobs:doc »)
+  # et son PROPRE rendu typé « documentation » (HTML + PDF). Image dédiée
+  # (AVEC_PDF=true, sans Java) : les autres services restent légers, et un
+  # doc-svc tombé n'immobilise ni analyses, ni classes, ni cas.
+  doc-svc:
+    build:
+      context: .
+      args:
+        AVEC_JAVA: "false"
+        AVEC_PDF: "true"
+    command: ["pydocgen", "worker", "--file", "doc"]
+    restart: unless-stopped
+    environment: *pydocgen-env
+    depends_on:
+      redis:    { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      minio:    { condition: service_healthy }
+    # aucun port publié : consommateur de la file « pydocgen:jobs:doc »
+
+  # ui — front React (build au build de l'image ; nginx sert le statique et
+  # proxifie /api vers la gateway : le navigateur ne voit qu'une origine).
+  ui:
+    build: ./ui
+    ports:
+      - "8081:80"
+    depends_on:
+      gateway: { condition: service_healthy }
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: pydocgen
+      POSTGRES_USER: pydocgen
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-pydocgen-local}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pydocgen -d pydocgen"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  minio:
+    image: pgsty/minio:latest   # MinIO communauté n'a plus d'images officielles (retraits Docker Hub puis Quay, 2025-2026)
+    # → fork communautaire « Silo/minio » de Pigsty : API S3, variables MINIO_*, client mc
+    # et format de données identiques — simple nom d'image à changer.
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS:-pydocgen}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET:-pydocgen1234}
+    volumes:
+      - miniodata:/data
+    ports:
+      - "9001:9001"          # console d'administration MinIO (debug local)
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  pgdata:
+  miniodata:

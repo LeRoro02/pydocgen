@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pydocgen"
+version = "3.5.0"
+description = "Outil de génération automatique de documentation technique et de diagrammes UML — V2 : import de projets (dossier/zip/Git) et API HTTP asynchrone"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Projet PFA" }]
+keywords = ["uml", "documentation", "static analysis", "ast", "python"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Documentation",
+]
+
+# Le cœur d'analyse (moteur AST) reste 100 % bibliothèque standard.
+# Ces dépendances ne concernent que le mode serveur (Module 1 + API HTTP).
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+  "GitPython>=3.1",
+  "python-multipart>=0.0.9",
+]
+
+# Briques du mode micro-services (dist) : uniquement nécessaires dans les
+# conteneurs — le mode local reste léger, le cœur AST reste 100 % stdlib.
+[project.optional-dependencies]
+doc = [
+  "weasyprint>=61",
+]
+microservices = [
+  "redis>=5",
+  "minio>=7.2",
+  "psycopg2-binary>=2.9",
+]
+
+[project.scripts]
+pydocgen = "pydocgen.cli:main"
+
+[tool.setuptools]
+packages = ["pydocgen"]

@@ -1,0 +1,107 @@
+/* PyDocGen V3 — charte sobre, lisible, sans framework CSS. */
+:root {
+  --fond: #0f1420;
+  --carte: #171e2e;
+  --bord: #2a3550;
+  --texte: #e8ecf5;
+  --douux: #93a0bd;
+  --accent: #5b8cff;
+  --ok: #2ecc71;
+  --ko: #ff6b6b;
+  --attente: #f4b942;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--fond); color: var(--texte);
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+.app { max-width: 1200px; margin: 0 auto; padding: 1rem 1.2rem 3rem; }
+header {
+  display: flex; align-items: baseline; gap: .8rem;
+  border-bottom: 1px solid var(--bord); padding-bottom: .6rem;
+}
+header h1 { font-size: 1.4rem; margin: 0; color: var(--accent); }
+.sous { color: var(--douux); font-size: .85rem; flex: 1; }
+.sante { font-size: .8rem; padding: .15rem .55rem; border-radius: 99px; }
+.sante.ok { background: #16351f; color: var(--ok); }
+.sante.ko { background: #3a1518; color: var(--ko); }
+
+.colonnes { display: grid; grid-template-columns: 340px 1fr; gap: 1rem; margin-top: 1rem; }
+@media (max-width: 900px) { .colonnes { grid-template-columns: 1fr; } }
+
+.carte {
+  background: var(--carte); border: 1px solid var(--bord);
+  border-radius: 10px; padding: 1rem; margin-bottom: 1rem;
+}
+.carte h2 { margin: 0 0 .7rem; font-size: 1.05rem; }
+
+label { display: block; font-size: .82rem; color: var(--douux); margin: .5rem 0; }
+input, select {
+  display: block; width: 100%; margin-top: .25rem; padding: .5rem .6rem;
+  background: #0d1220; color: var(--texte);
+  border: 1px solid var(--bord); border-radius: 6px; font-size: .9rem;
+}
+.ligne2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+@media (max-width: 700px) { .ligne2 { grid-template-columns: 1fr; } }
+
+button {
+  background: #223052; color: var(--texte); border: 1px solid var(--bord);
+  border-radius: 6px; padding: .45rem .8rem; cursor: pointer; font-size: .88rem;
+}
+button:hover { border-color: var(--accent); }
+button.principal { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.principal:disabled { opacity: .5; cursor: default; }
+button.danger { color: var(--ko); }
+
+.onglets { display: flex; gap: .4rem; margin-bottom: .4rem; }
+.onglet.actif { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.liste { list-style: none; margin: 0; padding: 0; }
+.liste li {
+  display: flex; justify-content: space-between; gap: .5rem;
+  padding: .5rem .6rem; border-radius: 6px; cursor: pointer; font-size: .9rem;
+}
+.liste li:hover { background: #1d2740; }
+.liste li.sel { background: #223052; outline: 1px solid var(--accent); }
+.liste .src { color: var(--douux); font-size: .78rem; }
+
+.badge {
+  font-size: .72rem; padding: .1rem .5rem; border-radius: 99px;
+  border: 1px solid currentColor;
+}
+.badge.ok { color: var(--ok); } .badge.ko { color: var(--ko); }
+.badge.attente { color: var(--attente); } .badge.cours { color: var(--accent); }
+
+.stats { display: flex; gap: 1.4rem; margin: .8rem 0; }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font-size: 1.35rem; }
+.stats span { color: var(--douux); font-size: .78rem; }
+
+.note { color: var(--douux); font-size: .82rem; }
+.erreur { color: var(--ko); font-size: .85rem; }
+.actions { display: flex; gap: .6rem; margin-top: .7rem; flex-wrap: wrap; }
+.actions a {
+  color: var(--accent); font-size: .85rem; text-decoration: none;
+  border: 1px solid var(--bord); padding: .4rem .7rem; border-radius: 6px;
+}
+.actions a:hover { border-color: var(--accent); }
+code { background: #0d1220; padding: .05rem .35rem; border-radius: 4px; font-size: .82em; }
+
+.diagramme {
+  margin-top: .8rem; background: #fff; border-radius: 8px; padding: .5rem;
+  overflow: auto; max-height: 70vh;
+}
+.diagramme svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+
+.source { margin-top: .6rem; }
+.source pre {
+  background: #0d1220; border: 1px solid var(--bord); border-radius: 6px;
+  padding: .7rem; font-size: .78rem; overflow: auto; max-height: 40vh;
+}
+
+/* --- mesures V4 --- */
+table.mesures { width: 100%; border-collapse: collapse; margin: .5rem 0 1rem; font-size: .9rem; }
+table.mesures th, table.mesures td { text-align: left; padding: .3rem .5rem; border-bottom: 1px solid #d8dee9; }
+table.mesures th { color: #4a5568; font-weight: 600; }
+table.mesures td.alerte { color: #c0392b; font-weight: 700; }
+.carte h3 { margin: 1rem 0 .3rem; font-size: 1rem; }

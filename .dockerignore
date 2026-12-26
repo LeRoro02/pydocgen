@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+donnees_projets/
+build/
+*.egg-info/
+*.zip
+
+vendor/
+ui/node_modules/
+ui/dist/

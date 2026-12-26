@@ -1,0 +1,30 @@
+# ── Python ──
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# ── Front : le statique se reconstruit dans le build Docker (npm ci) ──
+ui/node_modules/
+ui/dist/
+
+# ── Données d'exécution locale (les vraies données vivent dans MinIO/PostgreSQL) ──
+donnees_projets/
+
+# ── Artefacts de livraison : jamais en versionnement, ils vivent dans Releases ──
+*.zip
+*.pdf
+Rapport_PFA_PyDocGen.docx
+
+# ── Terraform : secrets et état local ──
+terraform/terraform.tfvars
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/crash.log
+
+# ── Divers ──
+.env
+*.log
+.DS_Store
