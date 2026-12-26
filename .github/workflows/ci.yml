@@ -15,7 +15,12 @@ permissions:
   packages: write
 
 env:
-  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}   # vide en PR depuis un fork : pas de push
+  # A CREER dans Settings > Secrets and variables > Actions :
+  #   DOCKERHUB_USERNAME = pseudo Docker Hub en MINUSCULES
+  #   DOCKERHUB_TOKEN    = token Read-Write hub.docker.com (dckr_pat_...)
+  # Le defaut permet aux PR d'etre validees sans secrets (tags fictifs) ;
+  # sans les secrets, seule la phase "push Docker Hub" (dev/main/tags) echoue.
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME || 'leroro02' }}   # vide en PR depuis un fork : pas de push
 
 jobs:
   # ─────────────────────────────── 1. QUALITÉ STATIQUE ───────────────────────────────
@@ -113,6 +118,11 @@ jobs:
         # n'embarque pas la boîte à outils de test (bonne pratique), on
         # l'installe à la volée dans le conteneur éphémère du runner.
         run: |
+          # L'image applicative ne contient pas tests/ (bonne pratique :
+          # la prod n'embarque pas la boite a outils de test). On injecte
+          # les tests dans le conteneur lance par le runner, puis on les
+          # lance depuis /app pour que 'import pydocgen' trouve le paquet.
+          docker compose cp tests gateway:/app/tests
           docker compose exec -T gateway sh -c '
             pip install -q pytest httpx &&
             python -m pytest tests -q --ignore=tests/samples --junitxml=/tmp/rapport-tests.xml'

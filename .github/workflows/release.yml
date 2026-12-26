@@ -11,7 +11,12 @@ permissions:
   actions: write     # cache buildx type=gha des jobs images
 
 env:
-  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+  # A CREER dans Settings > Secrets and variables > Actions :
+  #   DOCKERHUB_USERNAME = pseudo Docker Hub en MINUSCULES
+  #   DOCKERHUB_TOKEN    = token Read-Write hub.docker.com (dckr_pat_...)
+  # Le defaut permet aux PR d'etre validees sans secrets (tags fictifs) ;
+  # sans les secrets, seule la phase "push Docker Hub" (dev/main/tags) echoue.
+  DOCKERHUB_USER: ${{ secrets.DOCKERHUB_USERNAME || 'leroro02' }}
 
 jobs:
   # 1. Les trois images re-taggées AVEC la version (reproduibilité : le tag vX.Y.Z
