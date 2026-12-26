@@ -113,7 +113,7 @@ class TestRenduApi(unittest.TestCase):
         # fils embarqués des tests précédents volent les jobs de celui-ci.
         infra._FILES_LOCAUX.clear()
         self.tmp = tempfile.TemporaryDirectory()
-        self.client = TestClient(creer_app(self.tmp.name))
+        self.client = TestClient(creer_app(self.tmp.name, mode="local"))
 
     def tearDown(self):
         self.tmp.cleanup()

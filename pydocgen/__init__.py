@@ -11,7 +11,9 @@ Points d'entrée publics :
     - ``generer_puml`` / ``generer_et_rendre`` : modèle → PlantUML → SVG
 """
 
-from .docstrings import DocstringResume, parse as parse_docstring
+from .docstrings import parse as parse_docstring
+# DocstringResume canonique : celui de models (importe plus bas, meme classe
+# que celle de docstrings ; l'import double creait un F811).
 from .models import (
     Association,
     Attribut,

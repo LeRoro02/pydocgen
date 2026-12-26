@@ -44,3 +44,17 @@ pydocgen = "pydocgen.cli:main"
 
 [tool.setuptools]
 packages = ["pydocgen"]
+
+# Regles de qualite — memes en CI et en local (ruff check pydocgen tests).
+[tool.ruff]
+exclude = ["tests/samples", "ui", ".git"]   # samples = fixtures volontairement cassees
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = [
+  "E501",  # lignes longues : le docstrings/francais passe avant la marge
+  "B008",  # File(...) en defaut = idiomFastAPI officiel pour uploads multipart
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]  # facade du paquet : imports intentionnellement « inutilises » ici
