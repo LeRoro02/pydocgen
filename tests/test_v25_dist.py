@@ -67,7 +67,6 @@ class TestModeDist(unittest.TestCase):
         self.assertEqual(arb.status_code, 200)
 
     def test_zip_slip_refusé_par_la_pile(self):
-        import httpx
         r = self._zip("malveillant", {"../pwned.py": "x = 1\n"})
         self.assertEqual(r.status_code, 400)
         self.assertEqual(r.json()["detail"]["code"], "zip_dangereux")

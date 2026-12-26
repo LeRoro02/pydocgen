@@ -8,7 +8,7 @@ from unittest import mock
 from fastapi.testclient import TestClient
 
 from pydocgen.api import creer_app
-from tests.v2_aides import ecrire_projet_simple, zip_en_memoire, depot_git_local
+from tests.v2_aides import zip_en_memoire, depot_git_local
 
 
 class BaseAPI(unittest.TestCase):

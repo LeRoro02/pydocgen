@@ -107,7 +107,7 @@ class TestDocSvc(unittest.TestCase):
         self._attendre(f"/analyses/{self.corps['analyse_id']}")
         ru = self.client.post(f"/projets/{pid}/uml")
         self._attendre(f"/rendus/{ru.json()['rendu_id']}")
-        rendu = self._attendre(
+        self._attendre(
             f"/rendus/{self.client.post(f'/projets/{pid}/doc').json()['rendu_id']}")
         rep = self.client.get(f"/projets/{pid}/export")
         self.assertEqual(rep.status_code, 200)

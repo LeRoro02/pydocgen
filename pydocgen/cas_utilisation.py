@@ -26,7 +26,7 @@ d'exécution du code analysé — uniquement le modèle JSON déjà produit.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 # Nombre maximum de cas affichés (lisibilité du diagramme).
 MAX_CAS = 40

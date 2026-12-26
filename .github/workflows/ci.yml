@@ -22,10 +22,10 @@ jobs:
           python-version: "3.13"
       - name: Installer ruff
         run: pip install ruff
-      - name: Ruff (paquet + tests)
-        run: ruff check pydocgen tests --select E,F,W,B --ignore E501
+      - name: Ruff (regles centralisees dans pyproject.toml)
+        run: ruff check pydocgen tests
       - name: Compilation seule (les sources ne sont JAMAIS exécutées, mais elles doivent se parser)
-        run: python -m compileall -q pydocgen tests
+        run: python -m compileall -q pydocgen tests -x samples   # -x : exclut les fixtures volontairement cassees
 
   # ─────────────────────────── 2. IMAGES DOCKER (matrice) ───────────────────────────
   # 3 images seulement : core est PARTAGÉE par gateway/worker/uml-svc/cas-svc
@@ -101,9 +101,13 @@ jobs:
           docker compose logs --tail=50 gateway
           exit 1
       - name: Suite de tests complète DANS le conteneur gateway
+        # pytest/httpx sont des dépendances de TEST : le conteneur applicatif
+        # n'embarque pas la boîte à outils de test (bonne pratique), on
+        # l'installe à la volée dans le conteneur éphémère du runner.
         run: |
-          docker compose exec -T gateway python -m pytest tests -q \
-            --junitxml=/tmp/rapport-tests.xml
+          docker compose exec -T gateway sh -c '
+            pip install -q pytest httpx &&
+            python -m pytest tests -q --ignore=tests/samples --junitxml=/tmp/rapport-tests.xml'
           docker compose cp gateway:/tmp/rapport-tests.xml rapport-tests.xml
       - name: Publier le rapport de tests (artefact → page 08 Confluence)
         if: always()

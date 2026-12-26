@@ -222,7 +222,7 @@ def generer_puml(modele: Dict[str, Any], paquet: Optional[str] = None,
             base = _ident(_tronque(c["nom"], 40).replace("…", "")) or "Classe"
             n = pris.get(base, 0) + 1
             pris[base] = n
-            ids[qualname] = base if n == 1 else f"{base}_{n}" 
+            ids[qualname] = base if n == 1 else f"{base}_{n}"
             segments = tuple(m["nom"].split(".")[:-1]) or (m["nom"],)
             noeud = racine
             for s in segments:
