@@ -125,15 +125,41 @@ jobs:
           docker compose exec -T gateway rm -rf /app/tests || true
           docker compose cp tests gateway:/app/tests
           docker compose exec -T gateway sh -c '
-            pip install -q pytest httpx &&
-            python -m pytest tests -q --ignore=tests/samples --junitxml=/tmp/rapport-tests.xml'
+            pip install -q pytest httpx pytest-cov &&
+            python -m pytest tests -q --ignore=tests/samples --junitxml=/tmp/rapport-tests.xml \
+              --cov=pydocgen --cov-fail-under=75 --cov-report=term --cov-report=xml:/tmp/couverture.xml'
           docker compose cp gateway:/tmp/rapport-tests.xml rapport-tests.xml
+          docker compose cp gateway:/tmp/couverture.xml couverture.xml
       - name: Publier le rapport de tests (artefact → page 08 Confluence)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: rapport-tests
           path: rapport-tests.xml
+      - name: Résumé de la couverture dans la page du run
+        if: always()
+        run: |
+          if [ -f couverture.xml ]; then
+            python - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          racine = ET.parse("couverture.xml").getroot()
+          cs = [e for e in racine if e.tag == "counter" and e.get("type") == "LINE"]
+          c = int(cs[-1].get("covered")); mm = int(cs[-1].get("missed"))
+          pct = 100.0 * c / (c + mm) if (c + mm) else 0.0
+          print(f"Couverture de lignes : {c}/{c+mm} = {pct:.1f} %")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write(f"### Couverture de lignes : **{pct:.1f} %** ({c}/{c+mm})\n")
+          PY
+          else
+            echo "Pas de couverture.xml (tests non allés jusqu'au rapport)"
+          fi
+      - name: Publier la couverture de code (artefact → page 08 Confluence)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: couverture
+          path: couverture.xml
+          if-no-files-found: ignore
       - name: "Preuve de securite : archive zip-piegee (zip-slip) refusee 400"
         run: |
           python - <<'PY'
