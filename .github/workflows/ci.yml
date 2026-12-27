@@ -143,12 +143,12 @@ jobs:
             python - <<'PY'
           import os, xml.etree.ElementTree as ET
           racine = ET.parse("couverture.xml").getroot()
-          cs = [e for e in racine if e.tag == "counter" and e.get("type") == "LINE"]
-          c = int(cs[-1].get("covered")); mm = int(cs[-1].get("missed"))
-          pct = 100.0 * c / (c + mm) if (c + mm) else 0.0
-          print(f"Couverture de lignes : {c}/{c+mm} = {pct:.1f} %")
+          # format cobertura de coverage.py : compteurs en attributs de la racine
+          c = int(racine.get("lines-covered", 0)); tot = int(racine.get("lines-valid", 0))
+          pct = (100.0 * c / tot) if tot else float(racine.get("line-rate", 0.0)) * 100.0
+          print(f"Couverture de lignes : {c}/{tot} = {pct:.1f} %")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-              f.write(f"### Couverture de lignes : **{pct:.1f} %** ({c}/{c+mm})\n")
+              f.write(f"### Couverture de lignes : **{pct:.1f} %** ({c}/{tot})\n")
           PY
           else
             echo "Pas de couverture.xml (tests non allés jusqu'au rapport)"
